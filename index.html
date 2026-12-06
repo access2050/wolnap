@@ -188,6 +188,7 @@ $("cl2").onclick=close2;
 (function(){try{if(!(window.claude&&claude.use))return;claude.use("downloads").then(function(d){if(!d)return;var sv=$("sv");sv.style.display="";sv.onclick=function(){var t=new Date(),fn="wolnap-backup-"+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+".json";d.save({filename:fn,data:JSON.stringify(S,null,1)}).then(function(){m("파일로 저장했어요")},function(e){m(e&&e.code==="declined"?"저장을 취소했어요":"파일 저장을 쓸 수 없어요. 브라우저나 설치한 앱에서 열어 주세요.")})}},function(){})}catch(e){}})();
 (function(){if(window.claude&&claude.use)return;var sv=$("sv");sv.style.display="";sv.onclick=function(){var t=new Date(),fn="wolnap-backup-"+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+".json";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();a.remove();m("파일로 저장했어요")}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist()}}catch(e){}
 $("rf").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("rs").value=String(r.result);disarm();m("파일을 불러왔어요. 아래 복원 버튼을 눌러 주세요.")};r.readAsText(f);this.value=""};
 $("sh2").addEventListener("click",function(e){if(e.target===$("sh2"))close2()});
 $("rs").addEventListener("input",function(){disarm();m("")});
