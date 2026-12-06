@@ -1,6 +1,6 @@
 {
-  "name": "월납 · 고정지출 체크리스트",
-  "short_name": "월납",
+  "name": "고정지출관리",
+  "short_name": "고정지출관리",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
