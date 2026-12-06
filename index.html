@@ -70,6 +70,9 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 .dm .row{margin-top:8px}
 .msg{min-height:20px;font-size:13px;color:var(--am);margin-top:10px}
 .pane.dm{max-height:90vh;overflow-y:auto}
+.bn{border-color:var(--am);background:var(--card);font-size:14px;line-height:1.5}
+.bn .row{margin-top:10px}.bn .row button{padding:10px;font-size:15px}
+.bst{font-size:13px;color:var(--sub);margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -86,8 +89,9 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 </div></div>
 <div class="sheet" id="sh2"><div class="pane dm">
 <h2>데이터 관리</h2>
-<h3>백업</h3><textarea id="bk" readonly style="display:none"></textarea>
+<h3>백업</h3><div class="bst" id="bst"></div><textarea id="bk" readonly style="display:none"></textarea>
 <div class="row"><button class="pri" id="sv" style="display:none">백업 파일 저장</button><button id="cp" style="display:none"></button></div>
+<div class="row"><button id="atb">자동 백업</button></div>
 <h3>복원</h3><input type="file" id="rf" accept=".json,application/json,text/plain" style="font-size:14px;margin-bottom:8px"><textarea id="rs" style="display:none"></textarea>
 <div class="row"><button id="rsb">복원</button></div>
 <h3>초기화</h3>
@@ -99,7 +103,10 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 (function(){
 var KEY="wolnap-v1",S={items:[],paid:{}},tab=1,edit=null,delArm=false;
 try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.items){S=p}}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var MK="wolnap-meta",M={last:0,dirty:false,snooze:0,auto:true},DAY=864e5;
+try{var mr=localStorage.getItem(MK);if(mr){var mo=JSON.parse(mr);if(mo&&typeof mo==="object"){for(var k in mo)M[k]=mo[k]}}}catch(e){}
+function saveM(){try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}M.dirty=true;saveM()}
 function $(i){return document.getElementById(i)}
 function pad(n){return n<10?"0"+n:""+n}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -108,11 +115,34 @@ function ym(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)}
 var now=new Date(),CUR=ym(now);
 function dim(y,m){return new Date(y,m,0).getDate()}
 function dueDay(it,y,m){return Math.min(it.day,dim(y,m))}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function stat(){
+ var s=M.last?"마지막 백업: "+ymd(new Date(M.last))+(M.dirty?" · 이후 변경사항 있음":" · 변경사항 없음"):"아직 백업한 적이 없어요";
+ $("bst").textContent=s;$("atb").textContent="자동 백업(7일마다): "+(M.auto?"켜짐":"꺼짐");
+}
+function markB(){M.last=Date.now();M.dirty=false;M.snooze=0;saveM();stat()}
+function dl(){
+ try{var t=new Date(),a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
+  a.download="wolnap-backup-"+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+".json";
+  document.body.appendChild(a);a.click();a.remove();markB();return true}catch(e){return false}
+}
+function dueMsg(){
+ if(!S.items.length)return"";
+ if(!M.last)return"아직 백업한 적이 없어요. 브라우저 데이터를 지우면 기록이 사라져요.";
+ var d=Math.floor((Date.now()-M.last)/DAY);
+ if(M.dirty&&d>=7)return"마지막 백업이 "+d+"일 전이에요. 이후 변경사항이 백업되지 않았어요.";
+ return"";
+}
+function banner(){
+ var x=dueMsg();if(!x||Date.now()<M.snooze)return"";
+ return'<div class="card bn"><div>'+x+'</div><div class="row"><button id="bnl">나중에</button><button class="pri" id="bnb">지금 백업</button></div></div>';
+}
 function render(){
  $("ttl").textContent=(now.getMonth()+1)+"월 지출";
  $("n1").className=tab==1?"on":"";$("n2").className=tab==2?"on":"";
  $("add").style.display=tab==1?"":"none";
- $("main").innerHTML=tab==1?viewMonth():viewHist();
+ $("main").innerHTML=tab==1?banner()+viewMonth():viewHist();
  var ns=document.querySelectorAll(".nm b");for(var i=0;i<ns.length;i++){var e=ns[i],s=17;e.style.fontSize=s+"px";while(e.scrollWidth>e.clientWidth&&s>11){s--;e.style.fontSize=s+"px"}}
 }
 function viewMonth(){
@@ -179,11 +209,24 @@ $("fdel").onclick=function(){
 };
 $("n1").onclick=function(){tab=1;render()};
 $("n2").onclick=function(){tab=2;render()};
+$("main").addEventListener("click",function(e){
+ if(e.target.closest("#bnb")){dl();render();return}
+ if(e.target.closest("#bnl")){M.snooze=Date.now()+DAY;saveM();render()}
+});
+$("atb").onclick=function(){M.auto=!M.auto;saveM();stat()};
+sv_hook();
+function sv_hook(){$("sv").addEventListener("click",markB)}
+function onceAuto(e){
+ document.removeEventListener("pointerdown",onceAuto,true);
+ if(e&&e.target&&e.target.closest&&e.target.closest("#bnb,#bnl,#sv"))return;
+ if(M.auto&&M.last&&M.dirty&&S.items.length&&Math.floor((Date.now()-M.last)/DAY)>=7){if(dl())render()}
+}
+document.addEventListener("pointerdown",onceAuto,true);
 var armR=false,armX=false;
 function m(t){$("msg").textContent=t}
 function close2(){$("sh2").className="sheet"}
 function disarm(){armR=false;armX=false;$("rsb").textContent="복원";$("rtb").textContent="전체 초기화"}
-$("mnu").onclick=function(){$("bk").value=JSON.stringify(S);$("rs").value="";disarm();m("");$("sh2").className="sheet on"};
+$("mnu").onclick=function(){stat();$("bk").value=JSON.stringify(S);$("rs").value="";disarm();m("");$("sh2").className="sheet on"};
 $("cl2").onclick=close2;
 (function(){try{if(!(window.claude&&claude.use))return;claude.use("downloads").then(function(d){if(!d)return;var sv=$("sv");sv.style.display="";sv.onclick=function(){var t=new Date(),fn="wolnap-backup-"+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+".json";d.save({filename:fn,data:JSON.stringify(S,null,1)}).then(function(){m("파일로 저장했어요")},function(e){m(e&&e.code==="declined"?"저장을 취소했어요":"파일 저장을 쓸 수 없어요. 브라우저나 설치한 앱에서 열어 주세요.")})}},function(){})}catch(e){}})();
 (function(){if(window.claude&&claude.use)return;var sv=$("sv");sv.style.display="";sv.onclick=function(){var t=new Date(),fn="wolnap-backup-"+t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+".json";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download=fn;document.body.appendChild(a);a.click();a.remove();m("파일로 저장했어요")}})();
