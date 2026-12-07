@@ -17,7 +17,7 @@ body{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 header{display:flex;justify-content:space-between;align-items:center;padding:22px 20px 14px;background:var(--card)}
 h1{font-size:26px;margin:0;font-weight:600;letter-spacing:-.02em}
-.ic{width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--sub)}
+.ic{width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--sub);display:inline-flex;align-items:center;justify-content:center}
 main{padding:14px 16px}
 .card{background:var(--card);border-radius:22px;padding:18px 20px;margin-bottom:10px;border:1px solid var(--bd)}
 .sum .r{display:flex;justify-content:space-between;color:var(--sub);font-size:14px}
@@ -76,7 +76,7 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 </style>
 </head>
 <body>
-<header><h1 id="ttl">12월 지출</h1><div><button class="ic" id="thm" aria-label="테마 전환">◐</button><button class="ic" id="mnu" aria-label="데이터 관리">⋯</button></div></header>
+<header><h1 id="ttl">12월 지출</h1><div><button class="ic" id="thm" aria-label="테마 전환">◐</button><button class="ic" id="mnu" aria-label="데이터 관리"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button></div></header>
 <main id="main"></main>
 <button class="fab" id="add" aria-label="항목 추가">+</button>
 <nav><button id="n1" class="on"><span>✓</span>이번 달</button><button id="n2"><span>↺</span>납부 내역</button></nav>
@@ -91,7 +91,6 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 <h2>데이터 관리</h2>
 <h3>백업</h3><div class="bst" id="bst"></div><textarea id="bk" readonly style="display:none"></textarea>
 <div class="row"><button class="pri" id="sv" style="display:none">백업 파일 저장</button><button id="cp" style="display:none"></button></div>
-<div class="row"><button id="atb">자동 백업</button></div>
 <h3>복원</h3><input type="file" id="rf" accept=".json,application/json,text/plain" style="font-size:14px;margin-bottom:8px"><textarea id="rs" style="display:none"></textarea>
 <div class="row"><button id="rsb">복원</button></div>
 <h3>초기화</h3>
@@ -103,7 +102,7 @@ textarea{width:100%;font:inherit;font-size:13px;color:var(--tx);background:var(-
 (function(){
 var KEY="wolnap-v1",S={items:[],paid:{}},tab=1,edit=null,delArm=false;
 try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.items){S=p}}}catch(e){}
-var MK="wolnap-meta",M={last:0,dirty:false,snooze:0,auto:true},DAY=864e5;
+var MK="wolnap-meta",M={last:0,dirty:false,snooze:0},DAY=864e5;
 try{var mr=localStorage.getItem(MK);if(mr){var mo=JSON.parse(mr);if(mo&&typeof mo==="object"){for(var k in mo)M[k]=mo[k]}}}catch(e){}
 function saveM(){try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}M.dirty=true;saveM()}
@@ -118,7 +117,7 @@ function dueDay(it,y,m){return Math.min(it.day,dim(y,m))}
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function stat(){
  var s=M.last?"마지막 백업: "+ymd(new Date(M.last))+(M.dirty?" · 이후 변경사항 있음":" · 변경사항 없음"):"아직 백업한 적이 없어요";
- $("bst").textContent=s;$("atb").textContent="자동 백업(7일마다): "+(M.auto?"켜짐":"꺼짐");
+ $("bst").textContent=s;
 }
 function markB(){M.last=Date.now();M.dirty=false;M.snooze=0;saveM();stat()}
 function dl(){
@@ -213,15 +212,8 @@ $("main").addEventListener("click",function(e){
  if(e.target.closest("#bnb")){dl();render();return}
  if(e.target.closest("#bnl")){M.snooze=Date.now()+DAY;saveM();render()}
 });
-$("atb").onclick=function(){M.auto=!M.auto;saveM();stat()};
 sv_hook();
 function sv_hook(){$("sv").addEventListener("click",markB)}
-function onceAuto(e){
- document.removeEventListener("pointerdown",onceAuto,true);
- if(e&&e.target&&e.target.closest&&e.target.closest("#bnb,#bnl,#sv"))return;
- if(M.auto&&M.last&&M.dirty&&S.items.length&&Math.floor((Date.now()-M.last)/DAY)>=7){if(dl())render()}
-}
-document.addEventListener("pointerdown",onceAuto,true);
 var armR=false,armX=false;
 function m(t){$("msg").textContent=t}
 function close2(){$("sh2").className="sheet"}
